@@ -186,16 +186,21 @@ function M.find_package_json_ancestor(startpath)
   end)
 end
 
+function M.find_mocharc_ancestor(startpath)
+  return M.search_ancestors(startpath, function(path)
+    if M.path.is_file(M.path.join(path, ".mocharc.js")) then
+      return path
+    end
+  end)
+end
+
+function M.has_dotenv(path)
+  return M.path.is_file(M.path.join(path, ".env"))
+end
+
 ---@param path string
 ---@return string
-function M.get_mocha_command(path)
-  local rootPath = M.find_node_modules_ancestor(path)
-  local mochaBinary = M.path.join(rootPath, "node_modules", ".bin", "mocha")
-
-  if M.path.exists(mochaBinary) then
-    return mochaBinary
-  end
-
+function M.get_mocha_command()
   return "mocha"
 end
 
@@ -240,9 +245,11 @@ function M.get_strategy_config(strategy, command, cwd)
         name = "Debug Mocha Tests",
         type = "pwa-node",
         request = "launch",
-        args = { unpack(command, 2) },
+        args = { "--timeout", 0, "--colors", unpack(command, 2) },
         runtimeExecutable = command[1],
         console = "integratedTerminal",
+        skipFiles = { "!<node_internals>/**" },
+        sourceMaps = true,
         internalConsoleOptions = "neverOpen",
         cwd = cwd or "${workspaceFolder}",
       }
